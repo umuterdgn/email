@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sipariş Formu</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+
+    <style>
+      /* Kutu modellerini düzeltir, taşmaları engeller */
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        background: linear-gradient(135deg, #1e3c72, #2a5298);
+        min-height: 100vh; /* Mobilde scroll sorununu çözer */
+        margin: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-family: Arial, sans-serif;
+        padding: 20px; /* Küçük ekranlarda kenarlara yapışmasını engeller */
+      }
+
+      .card {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 30px;
+        border-radius: 20px;
+        width: 100%;
+        max-width: 400px; /* Mobilde tam genişlik, bilgisayarda max 400px olur */
+        color: white;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); /* Hafif gölge efekti */
+      }
+
+      .card h2 {
+        text-align: center;
+        margin-top: 0;
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        margin-bottom: 15px;
+        padding: 12px;
+        border-radius: 10px;
+        border: none;
+        font-size: 16px; /* 16px altı mobilde (özellikle iPhone) otomatik zoom yaptırır, 16px idealdir */
+        background: rgba(255, 255, 255, 0.9);
+      }
+
+      textarea {
+        resize: vertical;
+        min-height: 60px;
+      }
+
+      button {
+        width: 100%;
+        padding: 14px;
+        border: none;
+        border-radius: 10px;
+        background: #00c6ff;
+        color: white;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.3s;
+      }
+
+      button:hover {
+        background: #0099cc;
+      }
+
+      #status {
+        text-align: center;
+        font-weight: bold;
+        margin-top: 15px;
+        margin-bottom: 0;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="card">
+      <h2>Sipariş Formu</h2>
+
+      <form
+        id="form"
+        action="https://script.google.com/macros/s/AKfycbxJpOP48qW5XusBwGkhuOzwzBJLIsz_QwFaBXChXCtcmDXailviFGa9hvqI0NTJF_OT/exec"
+        method="POST"
+        target="hidden_iframe">
+        <input type="text" name="name" placeholder="İsim" required />
+        <input type="text" name="surname" placeholder="Soyisim" required />
+        <input type="tel" name="phone" placeholder="Telefon" required />
+        <textarea name="address" placeholder="Adres" required></textarea>
+
+        <textarea
+          name="order"
+          placeholder="Siparişiniz (Örn: 2 Adet X Ürünü)"
+          rows="3"
+          required></textarea>
+
+        <input type="hidden" name="location" id="location" />
+
+        <button type="submit">Gönder</button>
+      </form>
+
+      <p id="status"></p>
+    </div>
+
+    <iframe name="hidden_iframe" style="display: none"></iframe>
+
+    <script>
+      (function () {
+        emailjs.init("SBLbFcDqZSM8OMK-4");
+      })();
+
+      // 📍 KONUM (Linkteki yazım hatası düzeltildi)
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          document.getElementById("location").value =
+            `https://maps.google.com/?q=${pos.coords.latitude},${pos.coords.longitude}`;
+        },
+        () => {
+          document.getElementById("location").value = "Konum alınamadı";
+        },
+      );
+
+      const form = document.getElementById("form");
+      const status = document.getElementById("status");
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        status.innerHTML = "⏳ Gönderiliyor...";
+        status.style.color = "yellow";
+
+        // 📩 EMAIL GÖNDER
+        emailjs
+          .sendForm("service_3suxumg", "template_zlzerjq", form)
+          .then(() => {
+            status.innerHTML = "✅ Başarıyla Gönderildi!";
+            status.style.color = "#00ff00"; // Başarı durumunda yeşil
+
+            // 📊 Google Sheets'e gönder (form submit)
+            form.submit();
+
+            // Formu temizle
+            setTimeout(() => {
+              form.reset();
+              status.innerHTML = "";
+            }, 4000);
+          })
+          .catch((err) => {
+            console.log("EMAILJS ERROR:", err);
+            status.innerHTML = "❌ Mail hatası! Lütfen tekrar deneyin.";
+            status.style.color = "#ff4d4d"; // Hata durumunda kırmızı
+          });
+      });
+    </script>
+  </body>
+</html>
